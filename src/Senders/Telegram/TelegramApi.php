@@ -15,13 +15,13 @@ class TelegramApi implements Sender
     private const METHOD_SEND_MESSAGE = 'sendMessage';
     private const METHOD_SEND_DOCUMENT = 'sendDocument';
 
-    public function __construct(private readonly string $token, private readonly string $defaultSubscriber){}
+    public function __construct(private readonly string $token){}
 
     public function sendMsg(array $payload): bool
     {
         if (!$this->_tokenIsValid()) return false;
 
-        if (!($payload = TelegramMsgPayload::fromArray($this->defaultSubscriber, $payload))) return false;
+        if (!($payload = TelegramMsgPayload::fromArray($payload))) return false;
         foreach ($payload->toRequestData() as $data) {
             $url = sprintf(self::BASE_URL_MASK, $this->token) . self::METHOD_SEND_MESSAGE;
             $response = $this->post(url: $url, params: $data);
@@ -35,7 +35,7 @@ class TelegramApi implements Sender
     {
         if (!$this->_tokenIsValid()) return false;
 
-        if (!($payload = TelegramDocPayload::fromArray($this->defaultSubscriber, $payload))) return false;
+        if (!($payload = TelegramDocPayload::fromArray($payload))) return false;
         foreach ($payload->toRequestData() as $data) {
             $url = sprintf(self::BASE_URL_MASK, $this->token) . self::METHOD_SEND_DOCUMENT;
             $response = $this->post(url: $url, params: $data);

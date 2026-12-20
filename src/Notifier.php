@@ -8,6 +8,10 @@ use Podvoyskiy\Notifier\Senders\Bark\BarkApi;
 use Podvoyskiy\Notifier\Senders\Sender;
 use Podvoyskiy\Notifier\Senders\Telegram\TelegramApi;
 
+/**
+ * @method bool sendMsg(array $payload)
+ * @method bool sendDoc(array $payload)
+ */
 class Notifier
 {
     private static self $instance;
@@ -20,18 +24,34 @@ class Notifier
     private static function _createFromEnv(): self
     {
         $sender = getenv('NOTIFIER_SENDER');
-        $defaultSubscriber = getenv('NOTIFIER_SUBSCRIBER');
         $token = getenv('NOTIFIER_TOKEN');
 
+        $defaultSubscriber = getenv('NOTIFIER_DEFAULT_SUBSCRIBER');
+        $defaultTitle = getenv('NOTIFIER_DEFAULT_TITLE');
+        $defaultTtl = getenv('NOTIFIER_DEFAULT_TTL');
+        if ((int)$defaultTtl > 0) $cache = Cache::create();
+
         $sender = match ($sender) {
-            'bark' => new BarkApi(defaultSubscriber: (string)$defaultSubscriber),
-            default => new TelegramApi(token: (string)$token, defaultSubscriber: (string)$defaultSubscriber)
+            'bark' => new BarkApi(),
+            default => new TelegramApi(token: (string)$token)
         };
 
-        return new self($sender);
+        return new self(
+            sender: $sender,
+            defaultSubscriber: !empty($defaultSubscriber) ? $defaultSubscriber : null,
+            defaultTitle: !empty($defaultTitle) ? $defaultTitle : null,
+            defaultTtl: !empty($defaultTtl) ? (int)$defaultTtl : null,
+            cache: $cache ?? null,
+        );
     }
 
-    private function __construct(private readonly Sender $sender){}
+    private function __construct(
+        private readonly Sender $sender,
+        private readonly ?string $defaultSubscriber,
+        private readonly ?string $defaultTitle,
+        private readonly ?int $defaultTtl,
+        private readonly ?Cache $cache,
+    ){}
 
     public function __call(string $name, array $arguments)
     {
@@ -39,11 +59,24 @@ class Notifier
         if (empty($payload)) throw new \InvalidArgumentException('no payload');
         if (!is_array($payload)) throw new \InvalidArgumentException('payload must be array');
 
-        return match ($name) {
+        if (isset($this->defaultSubscriber)) $payload['subscribers'][] = $this->defaultSubscriber;
+        if (isset($this->defaultTitle) && is_null($payload['title'])) $payload['title'] = $this->defaultTitle;
+        if (isset($this->defaultTtl) && is_null($payload['ttl'])) $payload['ttl'] = $this->defaultTtl;
+
+        $cacheKey = $name === 'sendMsg' ? $payload['body'] : $payload['file'];
+        if ((int)$payload['ttl'] > 0 && isset($this->cache) && $this->cache->exists($cacheKey)) return true;
+
+        $ok = match ($name) {
             'sendMsg' => $this->sender->sendMsg($payload),
             'sendDoc' => $this->sender->sendDoc($payload),
             default => throw new \BadMethodCallException($name)
         };
+
+        if ($ok && (int)$payload['ttl'] > 0 && isset($this->cache)) {
+            $this->cache->add($cacheKey, $payload['ttl']);
+        }
+
+        return $ok;
     }
 
     public function msg(string $text): Message

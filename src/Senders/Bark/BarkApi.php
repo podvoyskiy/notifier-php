@@ -12,11 +12,11 @@ class BarkApi implements Sender
 
     private const BASE_URL = 'https://api.day.app/';
 
-    public function __construct(private readonly string $defaultSubscriber){}
+    public function __construct(){}
 
     public function sendMsg(array $payload): bool
     {
-        if (!($payload = BarkPayload::fromArray($this->defaultSubscriber, $payload))) return false;
+        if (!($payload = BarkPayload::fromArray($payload))) return false;
         foreach ($payload->toRequestData() as $deviceKey => $data) {
             $response = $this->post(url: self::BASE_URL . $deviceKey, params: $data);
             if (!$response || !$this->_parseResponse($response)) return false;

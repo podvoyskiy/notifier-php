@@ -8,7 +8,6 @@ use Podvoyskiy\Notifier\Notifier;
 class Message extends Notification
 {
     private Level $level = Level::DEFAULT;
-    private int|null $ttl = null;
 
     public function __construct(Notifier $notifier, private readonly string $body){
         parent::__construct($notifier);
@@ -19,49 +18,35 @@ class Message extends Notification
         return $this->notifier->sendMsg($this->toPayload());
     }
 
-    public function level(string $level): self
+    public function level(Level $level): self
     {
-        $this->level = Level::from($level);
+        $this->level = $level;
         return $this;
     }
 
     public function debug(): self
     {
-        $this->level = Level::DEBUG;
-        return $this;
+        return $this->level(Level::DEBUG);
     }
 
     public function info(): self
     {
-        $this->level = Level::INFO;
-        return $this;
+        return $this->level(Level::INFO);
     }
 
     public function warning(): self
     {
-        $this->level = Level::WARNING;
-        return $this;
+        return $this->level(Level::WARNING);
     }
 
     public function error(): self
     {
-        $this->level = Level::ERROR;
-        return $this;
+        return $this->level(Level::ERROR);
     }
 
     public function critical(): self
     {
-        $this->level = Level::CRITICAL;
-        return $this;
-    }
-
-    /**
-     * used only with Bark
-     */
-    public function ttl(int $ttl): self
-    {
-        $this->ttl = $ttl;
-        return $this;
+        return $this->level(Level::CRITICAL);
     }
 
     protected function toPayload(): array

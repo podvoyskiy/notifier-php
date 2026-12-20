@@ -36,6 +36,7 @@ class Document extends Notification
             'subscribers' => $this->subscribers,
             'file' => $this->file,
             'title' => $this->title,
+            'ttl' => $this->ttl,
         ];
     }
 }

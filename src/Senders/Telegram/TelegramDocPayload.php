@@ -7,9 +7,9 @@ use Podvoyskiy\Notifier\Senders\Payload;
 
 final class TelegramDocPayload extends Payload
 {
-    public static function fromArray(string $defaultSubscriber, array $payload): ?self
+    public static function fromArray(array $payload): ?self
     {
-        $subscribers = self::getListSubscribers($defaultSubscriber, $payload['subscribers'] ?? []);
+        $subscribers = self::getListSubscribers($payload['subscribers'] ?? []);
         if (!$subscribers) return null;
         if (!is_file($payload['file'])) {
             Level::WARNING->toOutput("file: {$payload['file']} does not exists");
