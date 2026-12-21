@@ -5,6 +5,7 @@ namespace Podvoyskiy\Notifier;
 use Podvoyskiy\Notifier\Notification\Document;
 use Podvoyskiy\Notifier\Notification\Message;
 use Podvoyskiy\Notifier\Senders\Bark\BarkApi;
+use Podvoyskiy\Notifier\Senders\Http\Proxy;
 use Podvoyskiy\Notifier\Senders\Sender;
 use Podvoyskiy\Notifier\Senders\Telegram\TelegramApi;
 
@@ -31,9 +32,11 @@ class Notifier
         $defaultTtl = getenv('NOTIFIER_DEFAULT_TTL');
         if ((int)$defaultTtl > 0) $cache = Cache::create();
 
+        $proxy = Proxy::createFromEnv();
+
         $sender = match ($sender) {
-            'bark' => new BarkApi(),
-            default => new TelegramApi(token: (string)$token)
+            'bark' => new BarkApi($proxy),
+            default => new TelegramApi(token: (string)$token, proxy: $proxy)
         };
 
         return new self(
@@ -79,7 +82,7 @@ class Notifier
         return $ok;
     }
 
-    public function msg(string $text): Message
+    public function msg(string|array $text): Message
     {
         return new Message($this, $text);
     }

@@ -2,9 +2,10 @@
 
 namespace Podvoyskiy\Notifier\Senders\Bark;
 
-use Podvoyskiy\Notifier\Senders\Http;
-use Podvoyskiy\Notifier\Senders\Sender;
 use Podvoyskiy\Notifier\Level;
+use Podvoyskiy\Notifier\Senders\Http\Http;
+use Podvoyskiy\Notifier\Senders\Http\Proxy;
+use Podvoyskiy\Notifier\Senders\Sender;
 
 class BarkApi implements Sender
 {
@@ -12,7 +13,10 @@ class BarkApi implements Sender
 
     private const BASE_URL = 'https://api.day.app/';
 
-    public function __construct(){}
+    public function __construct(?Proxy $proxy)
+    {
+        $this->proxy = $proxy;
+    }
 
     public function sendMsg(array $payload): bool
     {

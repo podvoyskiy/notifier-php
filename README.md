@@ -15,6 +15,8 @@ composer require podvoyskiy/notifier
 | `NOTIFIER_DEFAULT_SUBSCRIBER` | default recipient, always included; `addSubscribers()` adds more | `null`     |
 | `NOTIFIER_DEFAULT_TITLE`      | default message title; overridden by `title()`                   | `null`     |
 | `NOTIFIER_DEFAULT_TTL`        | default deduplication TTL in seconds; overridden by `ttl()`      | `null`     |
+| `NOTIFIER_PROXY_ADDR`         | SOCKS5 proxy address in host:port format                         | `null`     |
+| `NOTIFIER_PROXY_AUTH`         | SOCKS5 proxy credentials in user:pass format                     | `null`     |
 
 ### Usage:
 
@@ -24,6 +26,6 @@ Notifier::instance()
     ->title('some title')
     ->info() // level: debug|info|warning|error|critical
     ->ttl(3600) // deduplicate identical messages/docs for 1 hour (requires Redis)
-    ->addSubscribers(['chat id or device key', 'another one'])
+    ->addSubscribers(['telegram chat id or bark device key', 'another one'])
     ->send(); // returns bool
  ```

@@ -9,7 +9,7 @@ class Message extends Notification
 {
     private Level $level = Level::DEFAULT;
 
-    public function __construct(Notifier $notifier, private readonly string $body){
+    public function __construct(Notifier $notifier, private readonly string|array $body){
         parent::__construct($notifier);
     }
 
@@ -54,7 +54,7 @@ class Message extends Notification
         return [
             'subscribers' => $this->subscribers,
             'level' => $this->level,
-            'body' => $this->body,
+            'body' => is_array($this->body) ? json_encode($this->body, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) : $this->body,
             'title' => $this->title,
             'ttl' => $this->ttl,
         ];

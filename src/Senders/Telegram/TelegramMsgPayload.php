@@ -26,7 +26,7 @@ final class TelegramMsgPayload extends Payload
         foreach ($this->chatIds as $chatId) {
             yield [
                 'chat_id' => $chatId,
-                'text' => $this->addLevel() . $this->text,
+                'text' => $this->addLevel() . htmlspecialchars($this->text),
                 'parse_mode'=> 'html'
             ];
         }

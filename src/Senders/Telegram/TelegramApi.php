@@ -2,9 +2,10 @@
 
 namespace Podvoyskiy\Notifier\Senders\Telegram;
 
-use Podvoyskiy\Notifier\Senders\Http;
-use Podvoyskiy\Notifier\Senders\Sender;
 use Podvoyskiy\Notifier\Level;
+use Podvoyskiy\Notifier\Senders\Http\Http;
+use Podvoyskiy\Notifier\Senders\Http\Proxy;
+use Podvoyskiy\Notifier\Senders\Sender;
 
 class TelegramApi implements Sender
 {
@@ -15,7 +16,10 @@ class TelegramApi implements Sender
     private const METHOD_SEND_MESSAGE = 'sendMessage';
     private const METHOD_SEND_DOCUMENT = 'sendDocument';
 
-    public function __construct(private readonly string $token){}
+    public function __construct(private readonly string $token, ?Proxy $proxy)
+    {
+        $this->proxy = $proxy;
+    }
 
     public function sendMsg(array $payload): bool
     {

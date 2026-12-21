@@ -1,6 +1,6 @@
 <?php
 
-namespace Podvoyskiy\Notifier\Senders;
+namespace Podvoyskiy\Notifier\Senders\Http;
 
 use Podvoyskiy\Notifier\Level;
 
@@ -8,15 +8,27 @@ trait Http
 {
     private static int $timeoutRequest = 10;
 
+    private readonly ?Proxy $proxy;
+
     protected function post(string $url, ?array $params = null): array|false
     {
         $curl = curl_init($url);
         $options = [
-            CURLOPT_POST => 1,
-            CURLOPT_RETURNTRANSFER => 1,
+            CURLOPT_POST => true,
+            CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT => self::$timeoutRequest,
         ];
         if ($params !== null) $options[CURLOPT_POSTFIELDS] = $params;
+
+        if ($this->proxy) {
+            $options[CURLOPT_PROXY] = "{$this->proxy->host}:{$this->proxy->port}";
+            $options[CURLOPT_PROXYTYPE] = CURLPROXY_SOCKS5_HOSTNAME;
+            $options[CURLOPT_HTTPPROXYTUNNEL] = true;
+
+            if ($this->proxy->hasAuth()) {
+                $options[CURLOPT_PROXYUSERPWD] = "{$this->proxy->user}:{$this->proxy->pass}";
+            }
+        }
 
         curl_setopt_array($curl, $options);
 
