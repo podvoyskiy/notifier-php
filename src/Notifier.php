@@ -8,6 +8,9 @@ use Podvoyskiy\Notifier\Senders\Bark\BarkApi;
 use Podvoyskiy\Notifier\Senders\Http\Proxy;
 use Podvoyskiy\Notifier\Senders\Sender;
 use Podvoyskiy\Notifier\Senders\Telegram\TelegramApi;
+use Podvoyskiy\Notifier\Storage\StorageFactory;
+use Podvoyskiy\Notifier\Storage\StorageInterface;
+use Podvoyskiy\Notifier\Storage\StorageType;
 
 /**
  * @method bool sendMsg(array $payload)
@@ -30,7 +33,13 @@ class Notifier
         $defaultSubscriber = getenv('NOTIFIER_DEFAULT_SUBSCRIBER');
         $defaultTitle = getenv('NOTIFIER_DEFAULT_TITLE');
         $defaultTtl = getenv('NOTIFIER_DEFAULT_TTL');
-        if ((int)$defaultTtl > 0) $cache = Cache::create();
+
+        if ((int)$defaultTtl > 0) {
+            $storage = match (getenv('NOTIFIER_STORAGE')) {
+                'redis' => StorageFactory::create(StorageType::REDIS),
+                default => StorageFactory::create(StorageType::FILE)
+            };
+        }
 
         $proxy = Proxy::createFromEnv();
 
@@ -44,16 +53,16 @@ class Notifier
             defaultSubscriber: !empty($defaultSubscriber) ? $defaultSubscriber : null,
             defaultTitle: !empty($defaultTitle) ? $defaultTitle : null,
             defaultTtl: !empty($defaultTtl) ? (int)$defaultTtl : null,
-            cache: $cache ?? null,
+            storage: $storage ?? null,
         );
     }
 
     private function __construct(
-        private readonly Sender $sender,
+        private readonly Sender  $sender,
         private readonly ?string $defaultSubscriber,
         private readonly ?string $defaultTitle,
-        private readonly ?int $defaultTtl,
-        private readonly ?Cache $cache,
+        private readonly ?int    $defaultTtl,
+        private readonly ?StorageInterface  $storage,
     ){}
 
     public function __call(string $name, array $arguments)
@@ -67,7 +76,7 @@ class Notifier
         if (isset($this->defaultTtl) && is_null($payload['ttl'])) $payload['ttl'] = $this->defaultTtl;
 
         $cacheKey = $name === 'sendMsg' ? $payload['body'] : $payload['file'];
-        if ((int)$payload['ttl'] > 0 && isset($this->cache) && $this->cache->exists($cacheKey)) return true;
+        if ((int)$payload['ttl'] > 0 && isset($this->storage) && $this->storage->exists($cacheKey)) return true;
 
         $ok = match ($name) {
             'sendMsg' => $this->sender->sendMsg($payload),
@@ -75,8 +84,8 @@ class Notifier
             default => throw new \BadMethodCallException($name)
         };
 
-        if ($ok && (int)$payload['ttl'] > 0 && isset($this->cache)) {
-            $this->cache->add($cacheKey, $payload['ttl']);
+        if ($ok && (int)$payload['ttl'] > 0 && isset($this->storage)) {
+            $this->storage->add($cacheKey, $payload['ttl']);
         }
 
         return $ok;

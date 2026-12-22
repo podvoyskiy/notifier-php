@@ -31,6 +31,7 @@ class Proxy
     private static function _parseAddr(): array
     {
         $env = getenv('NOTIFIER_PROXY_ADDR');
+        if (empty($env)) return [null, null];
         try {
             if (count(explode(':', $env)) !== 2) throw new \InvalidArgumentException();
             list($host, $port) = explode(':', $env);

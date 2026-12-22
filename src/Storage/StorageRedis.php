@@ -1,27 +1,17 @@
 <?php
 
-namespace Podvoyskiy\Notifier;
+namespace Podvoyskiy\Notifier\Storage;
 
-class Cache
+use Podvoyskiy\Notifier\Level;
+
+class StorageRedis implements StorageInterface
 {
     private \Redis $redis;
-
-    public static function create(): ?self
-    {
-        $cache = new Cache();
-        if (!$cache->enable()) {
-            Level::WARNING->toOutput('redis not supported');
-            return null;
-        }
-        return $cache;
-    }
-
-    private function __construct(){}
 
     public function add(string $key, int $ttl): void
     {
         try {
-            $this->redis->setex('notifier_' . sha1($key), $ttl, 1);
+            $this->redis->setex('podvoyskiy_notifier_' . sha1($key), $ttl, 1);
         } catch (\Throwable $e) {
             Level::ERROR->toOutput("failed to add key to redis: {$e->getMessage()}");
         }
@@ -30,14 +20,14 @@ class Cache
     public function exists(string $key): bool
     {
         try {
-            return $this->redis->exists('notifier_' . sha1($key));
+            return $this->redis->exists('podvoyskiy_notifier_' . sha1($key));
         } catch (\Throwable $e) {
             Level::ERROR->toOutput("failed to check exists key in redis: {$e->getMessage()}");
             return false;
         }
     }
 
-    public function enable(): bool
+    public function available(): bool
     {
         if (!extension_loaded('redis') || !class_exists('Redis')) return false;
         try {
